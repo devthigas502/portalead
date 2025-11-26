@@ -61,13 +61,39 @@ class Router {
     private function execute(string $handle, array $params = []): void {
         [$controller, $action] = explode(':', $handle);
         
-        if (!empty($params)) {
-            echo "Executando: {$controller} -> {$action} com parâmetros: " . implode(', ', $params);
-        } else {
-            echo "Executando: {$controller} -> {$action}";
+        // Converte o nome do controller para o formato de classe (ex: login -> LoginController)
+        $controllerClass = ucfirst($controller) . 'Controller';
+        $controllerFile = __DIR__ . '/../controllers/' . $controllerClass . '.php';
+        
+        // Verifica se o arquivo do controller existe
+        if (!file_exists($controllerFile)) {
+            http_response_code(500);
+            echo "Controller não encontrado: {$controllerClass}";
+            return;
         }
-        // Aqui você pode implementar o carregamento real do controller
-        // e passar os $params para o método do controller
+        
+        // Carrega o arquivo do controller
+        require_once $controllerFile;
+        
+        // Verifica se a classe existe
+        if (!class_exists($controllerClass)) {
+            http_response_code(500);
+            echo "Classe não encontrada: {$controllerClass}";
+            return;
+        }
+        
+        // Instancia o controller
+        $controllerInstance = new $controllerClass();
+        
+        // Verifica se o método existe
+        if (!method_exists($controllerInstance, $action)) {
+            http_response_code(500);
+            echo "Método não encontrado: {$action} em {$controllerClass}";
+            return;
+        }
+        
+        // Executa o método do controller com os parâmetros
+        call_user_func_array([$controllerInstance, $action], $params);
     }
 
     private function notFound(): void {
